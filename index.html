@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BioBot: Biyoçeşitlilik Görevi</title>
+<style>
+:root{
+  --bg:#0b1d26; --panel:#12303d; --panel2:#18404f; --line:#245466;
+  --acc:#3ee6a8; --acc-d:#1fb47f; --sun:#ffd166; --danger:#ff6b6b;
+  --text:#e8f6f2; --muted:#9bc0b8;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+html{background:#0b1d26}
+@media (hover:hover) and (pointer:fine){.pad{display:none}}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:radial-gradient(circle at 15% -10%,#1d5566 0%,#0b1d26 55%) fixed;
+  color:var(--text); min-height:100vh;
+}
+button{font-family:inherit}
+kbd{background:#0b1d26;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:1px 7px;font-size:.85em;color:var(--sun)}
+
+/* ---------- Üst bar ---------- */
+header{
+  display:flex;align-items:center;gap:16px;justify-content:space-between;
+  padding:10px 20px;background:rgba(8,22,29,.75);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;letter-spacing:.6px;white-space:nowrap}
+.brand img{height:56px;width:auto;display:block;filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+.btxt{line-height:1}
+.bnum{color:#fff;opacity:.85;font-weight:700;margin-right:2px}
+.brob{color:#ffd21f}
+#steps{display:flex;gap:6px;flex-wrap:wrap}
+.st{font-size:12.5px;padding:5px 10px;border-radius:999px;background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.st.on{background:var(--acc);color:#06281d;font-weight:700;border-color:var(--acc)}
+.st.done{background:#174536;color:var(--acc);border-color:#1f6b52}
+.hud{display:flex;align-items:center;gap:10px}
+.pill{background:var(--panel);border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:14px}
+.pill b{color:var(--sun)}
+#score.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.5);display:inline-block}}
+.icon{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:16px}
+
+main{max-width:1060px;margin:0 auto;padding:18px 16px 40px}
+
+/* ---------- Genel ---------- */
+.btn{
+  background:linear-gradient(180deg,var(--acc),var(--acc-d));color:#05261b;border:none;
+  padding:11px 20px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;
+  box-shadow:0 4px 0 #11704f;transition:transform .1s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #11704f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--panel2);color:var(--text);box-shadow:0 4px 0 #0a2129}
+.btn.sun{background:linear-gradient(180deg,#ffe08f,#f4b93a);box-shadow:0 4px 0 #a97814}
+.btn.big{font-size:19px;padding:14px 28px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.center{justify-content:center}
+.hidden{display:none!important}
+.small{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
+
+.lvhead{margin-bottom:12px}
+.lvhead h2{margin:0 0 6px;font-size:24px}
+.lvhead h2 small{color:var(--acc);font-size:15px;font-weight:600;margin-left:6px}
+.lvhead p{margin:0;color:var(--muted);line-height:1.5}
+.counter{display:inline-block;margin-top:8px;background:var(--panel);border:1px solid var(--line);padding:5px 12px;border-radius:999px}
+.counter b{color:var(--acc)}
+
+.cwrap{position:relative;width:100%;margin:0 auto}
+canvas.game{width:100%;height:auto;display:block;border-radius:16px;border:2px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);background:#0f2a33;touch-action:none}
+
+/* Dokunmatik yön tuşları */
+.pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px;opacity:.85}
+.pad button{background:rgba(8,22,29,.7);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;font-size:18px;cursor:pointer;touch-action:none;user-select:none}
+.pad button:active{background:var(--acc);color:#05261b}
+.pu{grid-column:2;grid-row:1}.pl{grid-column:1;grid-row:2}.pr{grid-column:3;grid-row:2}.pd{grid-column:2;grid-row:3}
+.scanbtn{position:absolute;left:12px;bottom:12px;background:var(--sun);color:#3b2a00;border:none;font-weight:800;padding:12px 16px;border-radius:12px;cursor:pointer;font-size:15px;box-shadow:0 4px 0 #a97814}
+
+/* ---------- Başlangıç ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:30px;align-items:center;margin-top:20px}
+.hero canvas{width:100%;max-width:400px;display:block;margin:auto}
+.hero h1{font-size:52px;margin:0;line-height:1}
+.hero h1 span{display:block;font-size:28px;color:var(--acc);margin-top:8px}
+.hero p{color:var(--muted);line-height:1.6;font-size:16.5px}
+.hero input{width:100%;font-size:18px;padding:13px 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--text);margin:6px 0 14px;outline:none}
+.hero input:focus{border-color:var(--acc)}
+.feat{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:30px}
+.feat div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;font-size:13px;color:var(--muted)}
+.feat b{display:block;font-size:26px;margin-bottom:4px}
+
+/* ---------- Modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(3,12,16,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal.show{display:flex}
+.mcard{background:linear-gradient(180deg,#16404f,#102f3b);border:2px solid var(--line);border-radius:20px;max-width:620px;width:100%;padding:24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:rise .25s ease-out;max-height:92vh;overflow:auto}
+@keyframes rise{from{transform:translateY(20px) scale(.97);opacity:0}}
+.mcard h2{margin:6px 0 10px}
+.mcard p{line-height:1.55;color:#cfe7e1}
+.mbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.big{font-size:64px;text-align:center;line-height:1.1}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;margin:0 6px 6px 0}
+.t-gen{background:#5b3fa8;color:#efe7ff}.t-tur{background:#1f7a55;color:#dfffef}.t-eko{background:#1c5f8f;color:#e0f2ff}.t-end{background:#b0522c;color:#fff0e6}.t-tehl{background:#a8323c;color:#ffe6e8}.t-hiz{background:#8a6d12;color:#fff6d6}
+.fact{background:rgba(255,209,102,.1);border-left:4px solid var(--sun);padding:10px 14px;border-radius:8px;margin-top:10px;line-height:1.5}
+.qtag{color:var(--acc);font-weight:700;font-size:14px}
+.opts{display:grid;gap:9px;margin-top:12px}
+.opt{text-align:left;background:var(--panel);color:var(--text);border:2px solid var(--line);padding:12px 14px;border-radius:12px;font-size:15.5px;cursor:pointer;transition:.15s}
+.opt:hover:not(:disabled){border-color:var(--acc);transform:translateX(3px)}
+.opt:disabled{cursor:default}
+.opt.right{background:#145a40;border-color:var(--acc)}
+.opt.wrong{background:#5a1d24;border-color:var(--danger)}
+.exp{margin-top:12px;line-height:1.55}
+.klist{list-style:none;padding:0;margin:10px 0}
+.klist li{padding:8px 12px;margin:6px 0;background:rgba(62,230,168,.08);border:1px solid rgba(62,230,168,.25);border-radius:10px;line-height:1.45}
+.legend-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.legend-grid div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:14px;line-height:1.4}
+.legend-grid b{font-size:15px}
+.legend-grid .le{font-size:28px;float:left;margin-right:8px}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(calc(100% + 40px));opacity:0;visibility:hidden;background:#0f2a33;border:2px solid var(--acc);border-radius:14px;padding:12px 18px;max-width:640px;width:calc(100% - 32px);z-index:40;transition:transform .35s;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+
+/* ---------- Kodlama ---------- */
+.codegrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);gap:16px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ptitle{font-weight:800;font-size:17px;margin-bottom:6px}
+.pstory{color:var(--muted);font-size:14px;line-height:1.5}
+.cmds{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;justify-content:center;margin:14px 0}
+.cmds button{font-size:24px;border-radius:12px;border:none;background:var(--sun);color:#3b2a00;cursor:pointer;box-shadow:0 4px 0 #a97814;font-weight:800}
+.cmds button:active{transform:translateY(2px);box-shadow:0 2px 0 #a97814}
+.cmds button:disabled{opacity:.4}
+.cU{grid-column:2;grid-row:1}.cL{grid-column:1;grid-row:2}.cD{grid-column:2;grid-row:2}.cR{grid-column:3;grid-row:2}
+.prog{min-height:96px;background:#0b1d26;border:2px dashed var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.prog .empty{color:var(--muted);font-size:13px;padding:6px}
+.chip{background:#1b4a5b;border:1px solid #2d6c80;border-radius:8px;padding:4px 8px;font-size:15px;cursor:pointer;position:relative}
+.chip small{color:var(--muted);font-size:10px;margin-right:3px}
+.chip.act{background:var(--acc);color:#05261b;border-color:var(--acc);transform:scale(1.1)}
+.chip.bad{background:var(--danger);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.legend span{background:#0b1d26;border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-size:13px}
+.pinfo{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:8px}
+
+/* ---------- Besin zinciri ---------- */
+.chain{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 12px;margin:10px 0 18px}
+.slot{width:122px;height:132px;border:2px dashed #3a7286;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d2530;transition:.3s}
+.slot.full{border-style:solid;border-color:var(--acc);background:#123d33;animation:fill .4s}
+@keyframes fill{40%{transform:scale(1.1)}}
+.sllab{font-size:11.5px;color:var(--muted);text-align:center;padding:0 6px;min-height:28px}
+.slin{font-size:44px;line-height:1.1}
+.slname{font-size:13px;font-weight:700}
+.arrow{font-size:26px;color:#3a7286;transition:.3s}
+.chain.flow .arrow{color:var(--sun);animation:flow 1s infinite}
+@keyframes flow{50%{transform:translateX(6px);text-shadow:0 0 12px var(--sun)}}
+.pool{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.card{width:122px;height:120px;background:linear-gradient(180deg,#1d5163,#163f4e);border:2px solid #2d6c80;color:var(--text);border-radius:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:700;transition:.15s}
+.card:hover{transform:translateY(-4px);border-color:var(--sun)}
+.card .ce{font-size:46px}
+.card.used{visibility:hidden}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.note{background:rgba(62,230,168,.08);border:1px solid rgba(62,230,168,.3);border-radius:14px;padding:14px 16px;margin-top:16px;line-height:1.55}
+.hint{text-align:center;min-height:24px;color:var(--sun);margin-top:12px;font-weight:600}
+
+/* ---------- Test ---------- */
+.quiz{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start}
+.quiz canvas{width:200px;display:block}
+.qbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.qbox h3{font-size:20px;line-height:1.4;margin:8px 0 4px}
+.qprog{height:8px;background:#0b1d26;border-radius:99px;overflow:hidden}
+.qprog div{height:100%;background:linear-gradient(90deg,var(--acc),var(--sun));transition:width .4s}
+.qnum{color:var(--muted);font-size:13px;margin-top:10px}
+.speech{background:#fff;color:#0b1d26;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:8px;position:relative;line-height:1.4}
+.speech:before{content:"";position:absolute;top:-8px;left:50%;border:8px solid transparent;border-top:0;border-bottom-color:#fff;transform:translateX(-50%)}
+.pledges{display:grid;gap:10px;margin-top:12px}
+.pledges label{display:flex;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;font-size:15.5px}
+.pledges input{width:20px;height:20px;accent-color:var(--acc)}
+.pledges label:has(input:checked){border-color:var(--acc);background:#143f35}
+
+/* ---------- Sertifika ---------- */
+.cert{background:#fbf7ea;color:#1d2b2f;border-radius:18px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.45);max-width:820px;margin:0 auto}
+.cert-in{border:3px double #2f8f6a;border-radius:12px;padding:26px 34px;text-align:center;position:relative}
+.cbadge{font-size:48px}
+.cert h1{font-size:28px;margin:6px 0;color:#1f6b52;letter-spacing:.5px}
+.cname{font-size:36px;font-weight:800;font-family:Georgia,serif;color:#16323a;border-bottom:2px solid #c9b77a;display:inline-block;padding:4px 30px;margin:6px 0 10px}
+.cert p{color:#3a4a4e;line-height:1.5;margin:6px 0}
+.cstars{font-size:30px;color:#e0a100;margin:6px 0}
+.cscore{font-size:15px;color:#3a4a4e}
+.cert h3{margin:18px 0 6px;color:#1f6b52;text-align:left}
+.cert .klist li{background:#eef7f1;border-color:#b9dcc7;color:#1d2b2f;text-align:left;font-size:14.5px}
+.cert .klist li.no{opacity:.45}
+.cpledge{text-align:left;background:#fff6dc;border:1px solid #ead9a3;border-radius:10px;padding:10px 14px;font-size:14.5px;line-height:1.6}
+.cdate{margin-top:14px;font-size:13px;color:#6b7a7e;display:flex;justify-content:space-between}
+
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr}
+  .hero h1{font-size:40px}
+  .feat{grid-template-columns:repeat(2,1fr)}
+  .codegrid{grid-template-columns:1fr}
+  .quiz{grid-template-columns:1fr}
+  .quiz canvas{margin:auto}
+  .legend-grid{grid-template-columns:1fr}
+  .slot,.card{width:96px}
+}
+@media print{
+  header,.noprint,#toast,#modal{display:none!important}
+  body{background:#fff}
+  main{padding:0}
+  .cert{box-shadow:none;max-width:none}
+}
+</style>
+</head>
+<body>
+<header class="noprint">
+  <div class="brand"><img src="data:image/png;base64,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" alt="ERA Robotics 10521 logosu"><div class="btxt"><span class="bnum">10521</span> ERA <span class="brob">ROBOTICS</span></div></div>
+  <div id="steps"></div>
+  <div class="hud">
+    <span class="pill" id="pname">👤 —</span>
+    <span class="pill">⭐ <b id="score">0</b></span>
+    <button class="icon" id="snd" title="Ses aç/kapat">🔊</button>
+  </div>
+</header>
+<main id="stage"></main>
+<div id="modal"><div class="mcard"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   BioBot: Biyoçeşitlilik Görevi
+   Tek dosya — internet bağlantısı gerektirmez.
+   ========================================================= */
+
+/* ---------- Durum ---------- */
+const S = { name:'', score:0, paused:0, sound:true, mode:'', out:new Set(), quiz:0, pledges:[], t0:0 };
+const $ = s => document.querySelector(s);
+const stage = $('#stage');
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function rng(seed){ return () => { seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }; }
+const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+
+function addScore(n){
+  S.score = Math.max(0, S.score + n);
+  const el = $('#score'); el.textContent = S.score;
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+}
+
+/* ---------- Ses ---------- */
+let AC;
+function beep(f=600, d=.08, type='square', v=.05){
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = v;
+    o.connect(g); g.connect(AC.destination); o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + d);
+    o.stop(AC.currentTime + d + .03);
+  } catch(e){}
+}
+const sfx = {
+  ok:   () => { beep(660,.08); setTimeout(()=>beep(880,.12),90); },
+  bad:  () => beep(170,.25,'sawtooth',.05),
+  scan: () => { beep(1200,.05,'sine',.06); setTimeout(()=>beep(1600,.06,'sine',.05),60); },
+  step: () => beep(420,.05,'triangle',.05),
+  pick: () => beep(980,.07,'sine',.06),
+  win:  () => [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.16,'square',.05), i*120))
+};
+$('#snd').onclick = () => { S.sound = !S.sound; $('#snd').textContent = S.sound ? '🔊' : '🔇'; };
+
+/* ---------- Animasyon döngüsü ---------- */
+let RAF = 0, LID = 0;
+function runLoop(fn){
+  stopLoop(); const id = ++LID; let last = performance.now();
+  const step = now => {
+    if (id !== LID) return;
+    const dt = Math.min(.05, (now-last)/1000); last = now;
+    fn(dt, now/1000);
+    if (id === LID) RAF = requestAnimationFrame(step);
+  };
+  RAF = requestAnimationFrame(step);
+}
+function stopLoop(){ LID++; cancelAnimationFrame(RAF); }
+
+/* ---------- Klavye & dokunmatik ---------- */
+const K = {up:0,down:0,left:0,right:0};
+const KM = {ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (S.mode === 'code'){
+    if (S.paused) return;
+    const m = {ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R'}[e.code];
+    if (m){ e.preventDefault(); S.onCode && S.onCode(m); }
+    else if (e.code === 'Enter'){ e.preventDefault(); S.onRun && S.onRun(); }
+    else if (e.code === 'Backspace'){ e.preventDefault(); S.onUndo && S.onUndo(); }
+    return;
+  }
+  const k = KM[e.code];
+  const play = S.mode === 'explore' || S.mode === 'rescue';
+  if (k){ K[k] = 1; if (play) e.preventDefault(); }
+  if (e.code === 'Space' && play){ e.preventDefault(); if (!S.paused) S.onAction && S.onAction(); }
+});
+addEventListener('keyup', e => { const k = KM[e.code]; if (k) K[k] = 0; });
+addEventListener('blur', () => { for (const k in K) K[k] = 0; });
+
+const padHTML = scan => `
+  <div class="pad noprint">
+    <button data-k="up" class="pu">▲</button><button data-k="left" class="pl">◀</button>
+    <button data-k="right" class="pr">▶</button><button data-k="down" class="pd">▼</button>
+  </div>${scan ? '<button class="scanbtn noprint" id="scanbtn">📡 TARA</button>' : ''}`;
+function bindPad(){
+  document.querySelectorAll('.pad button').forEach(b => {
+    const k = b.dataset.k;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); K[k] = 1; });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev => b.addEventListener(ev, () => K[k] = 0));
+  });
+  const sb = $('#scanbtn'); if (sb) sb.onclick = () => { if (!S.paused) S.onAction && S.onAction(); };
+}
+function moveRobot(R, dt, sp, x0, x1, y0, y1){
+  let dx = K.right - K.left, dy = K.down - K.up;
+  R.moving = !!(dx || dy);
+  if (R.moving){
+    const l = Math.hypot(dx,dy);
+    R.x = clamp(R.x + dx/l*sp*dt, x0, x1);
+    R.y = clamp(R.y + dy/l*sp*dt, y0, y1);
+    if (dx) R.flip = dx < 0;
+  }
+}
+
+/* ---------- Modal, soru, bildirim ---------- */
+function openModal(){ S.paused++; $('#modal').classList.add('show'); for (const k in K) K[k]=0; }
+function closeModal(){ S.paused = Math.max(0, S.paused-1); $('#modal').classList.remove('show'); if (document.activeElement) document.activeElement.blur(); }
+function modal(html, buttons=[{text:'Devam ▶'}]){
+  return new Promise(res => {
+    const c = $('#modal .mcard');
+    c.innerHTML = html + '<div class="mbtns">' + buttons.map((b,i)=>`<button class="btn ${b.cls||''}" data-i="${i}">${b.text}</button>`).join('') + '</div>';
+    openModal();
+    c.querySelectorAll('.mbtns button').forEach(btn => btn.onclick = () => { closeModal(); res(+btn.dataset.i); });
+    setTimeout(()=>{ const f = c.querySelector('.mbtns button:last-child'); f && f.focus(); }, 50);
+  });
+}
+function ask(q, points=100){
+  return new Promise(res => {
+    const c = $('#modal .mcard');
+    c.innerHTML = `<div class="qtag">🤖 BioBot soruyor</div><h2>${q.q}</h2>
+      <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${String.fromCharCode(65+i)}) ${o}</button>`).join('')}</div>
+      <div class="exp"></div><div class="mbtns"></div>`;
+    openModal();
+    const btns = c.querySelectorAll('.opt');
+    btns.forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, ok = i === q.a;
+      btns.forEach(x => { x.disabled = true; if (+x.dataset.i === q.a) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      if (ok){ sfx.ok(); addScore(points); } else sfx.bad();
+      c.querySelector('.exp').innerHTML = `<b>${ok ? '✅ Doğru! +' + points + ' puan.' : '❌ Doğru cevap işaretlendi.'}</b> ${q.exp}`;
+      c.querySelector('.mbtns').innerHTML = '<button class="btn">Devam ▶</button>';
+      const d = c.querySelector('.mbtns button'); d.focus();
+      d.onclick = () => { closeModal(); res(ok); };
+    });
+  });
+}
+let toastT;
+function toast(html, ms=3500){
+  const t = $('#toast'); t.innerHTML = html; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), ms);
+}
+
+/* ---------- İlerleme çubuğu ---------- */
+const STEPS = ['1 Keşif','2 Kodlama','3 Besin Zinciri','4 Kurtarma','5 Bilgi Testi'];
+function setStep(i){
+  $('#steps').innerHTML = STEPS.map((s,k)=>`<span class="st ${k<i?'done':k===i?'on':''}">${k<i?'✓ ':''}${s}</span>`).join('');
+}
+
+/* ---------- Kazanımlar ---------- */
+const OUTCOMES = [
+  'Biyoçeşitliliği tanımlar; genetik, tür ve ekosistem çeşitliliğini örneklerle ayırt eder.',
+  'Türkiye’de yaşayan endemik ve nesli tehlike altındaki türlere örnekler verir.',
+  'Bir problemi çözmek için algoritma oluşturur; robotu programlayarak canlıları koruma görevlerini tamamlar.',
+  'Besin zincirindeki enerji akışını açıklar; bir türün azalmasının diğer canlıları nasıl etkileyeceğini tahmin eder.',
+  'Biyoçeşitliliği tehdit eden etkenleri (habitat kaybı, kirlilik, istilacı türler, kaçak avlanma) açıklar.',
+  'Biyoçeşitliliğin korunmasına yönelik bireysel ve toplumsal çözüm önerileri sunar.'
+];
+const LEVEL_OUT = [[0,1],[2],[3],[4],[5]];
+const LEVELS = [level1, level2, level3, level4, level5, finalScreen];
+
+async function levelDone(i){
+  sfx.win();
+  const ks = LEVEL_OUT[i]; ks.forEach(k => S.out.add(k));
+  await modal(`<div class="big">🏆</div><h2 style="text-align:center">Görev ${i+1} tamamlandı!</h2>
+    <p style="text-align:center">Toplam puanın: <b style="color:var(--sun)">${S.score}</b></p>
+    <p><b>🎯 Kazandığın beceri${ks.length>1?'ler':''}:</b></p>
+    <ul class="klist">${ks.map(k=>`<li>✅ ${OUTCOMES[k]}</li>`).join('')}</ul>`,
+    [{text: i < 4 ? 'Sonraki göreve geç ▶' : 'Doğa Sözü ve Sertifika 🎓'}]);
+  LEVELS[i+1]();
+}
+
+/* =========================================================
+   ROBOT ÇİZİMİ
+   ========================================================= */
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function emo(ctx,e,x,y,size){ ctx.font = `${size}px ${EMOJI_FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(e,x,y); }
+
+function drawRobot(ctx, x, y, s, t, o={}){
+  ctx.save(); ctx.translate(x,y);
+  if (o.shake) ctx.translate(Math.sin(t*90)*s*.06, 0);
+  ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(0,s*.5,s*.42,s*.09,0,0,Math.PI*2); ctx.fill();
+  if (o.flip) ctx.scale(-1,1);
+  const bob = o.moving ? Math.sin(t*16)*s*.03 : Math.sin(t*3)*s*.02;
+  ctx.translate(0,bob);
+  // paletler
+  ctx.fillStyle='#24323a'; rr(ctx,-s*.4,s*.28,s*.8,s*.22,s*.11); ctx.fill();
+  ctx.fillStyle='#6d8792';
+  for (let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(-s*.3+i*s*.2, s*.39, s*.055, 0, Math.PI*2); ctx.fill(); }
+  if (o.moving){ ctx.strokeStyle='#9fb6bf'; ctx.lineWidth=s*.02; const off=(t*60)%(s*.2);
+    for (let i=0;i<4;i++){ const xx=-s*.36+off+i*s*.2; if (xx<s*.36){ ctx.beginPath(); ctx.moveTo(xx,s*.29); ctx.lineTo(xx,s*.33); ctx.stroke(); } } }
+  // kollar
+  ctx.strokeStyle='#8aa3ad'; ctx.lineWidth=s*.07; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-s*.34,s*.04); ctx.lineTo(-s*.48,s*.22); ctx.stroke();
+  ctx.save(); ctx.translate(s*.34,s*.02);
+  ctx.rotate(o.wave ? -1.9 + Math.sin(t*9)*.5 : .9 + Math.sin(t*3)*.08);
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(s*.22,0); ctx.stroke();
+  ctx.fillStyle='#3ee6a8'; ctx.beginPath(); ctx.arc(s*.24,0,s*.05,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='#3ee6a8'; ctx.beginPath(); ctx.arc(-s*.5,s*.24,s*.05,0,Math.PI*2); ctx.fill();
+  // gövde
+  let g = ctx.createLinearGradient(0,-s*.1,0,s*.32); g.addColorStop(0,'#f2f8fa'); g.addColorStop(1,'#a9c2cb');
+  ctx.fillStyle=g; rr(ctx,-s*.34,-s*.1,s*.68,s*.42,s*.12); ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.15)'; ctx.lineWidth=s*.02; ctx.stroke();
+  // yaprak amblemi
+  ctx.fillStyle='#2fcf92'; ctx.beginPath(); ctx.ellipse(0,s*.11,s*.08,s*.13,.6,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#14704d'; ctx.lineWidth=s*.015; ctx.beginPath(); ctx.moveTo(-s*.06,s*.21); ctx.lineTo(s*.06,s*.01); ctx.stroke();
+  // boyun + kafa
+  ctx.fillStyle='#7d97a1'; ctx.fillRect(-s*.06,-s*.17,s*.12,s*.08);
+  g = ctx.createLinearGradient(0,-s*.52,0,-s*.14); g.addColorStop(0,'#f6fbfc'); g.addColorStop(1,'#b4cbd3');
+  ctx.fillStyle=g; rr(ctx,-s*.3,-s*.52,s*.6,s*.38,s*.13); ctx.fill(); ctx.strokeStyle='rgba(0,0,0,.15)'; ctx.stroke();
+  ctx.fillStyle='#3ee6a8'; rr(ctx,-s*.35,-s*.4,s*.06,s*.14,s*.03); ctx.fill(); rr(ctx,s*.29,-s*.4,s*.06,s*.14,s*.03); ctx.fill();
+  ctx.fillStyle='#0f2a33'; rr(ctx,-s*.23,-s*.45,s*.46,s*.22,s*.09); ctx.fill();
+  // gözler
+  const blink = ((t + (o.seed||0)) % 3.2) < .12 ? .15 : 1;
+  const ec = o.eye || '#3ee6a8';
+  ctx.fillStyle=ec; ctx.shadowColor=ec; ctx.shadowBlur=s*.15;
+  if (o.happy){
+    ctx.strokeStyle=ec; ctx.lineWidth=s*.035;
+    for (const ex of [-.1,.1]){ ctx.beginPath(); ctx.arc(s*ex,-s*.31,s*.05,Math.PI*1.1,Math.PI*1.9); ctx.stroke(); }
+  } else {
+    for (const ex of [-.1,.1]){ ctx.beginPath(); ctx.ellipse(s*ex,-s*.34,s*.05,s*.055*blink,0,0,Math.PI*2); ctx.fill(); }
+  }
+  ctx.shadowBlur=0;
+  // anten
+  ctx.strokeStyle='#7d97a1'; ctx.lineWidth=s*.03; ctx.beginPath(); ctx.moveTo(0,-s*.52); ctx.lineTo(0,-s*.66); ctx.stroke();
+  const p = .5 + .5*Math.sin(t*5);
+  ctx.fillStyle = o.eye === '#ff6b6b' ? '#ff6b6b' : `rgba(255,209,102,${.55+p*.45})`;
+  ctx.shadowColor='#ffd166'; ctx.shadowBlur=s*.2*p;
+  ctx.beginPath(); ctx.arc(0,-s*.69,s*.05,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+  ctx.restore();
+}
+
+/* =========================================================
+   DÜNYA HARİTASI (Görev 1 ve 4)
+   ========================================================= */
+function makeWorld(){
+  const r = rng(11), trees=[], tufts=[], reeds=[], pads=[], shells=[];
+  for (let i=0;i<24;i++) trees.push({x:25+r()*430, y:45+r()*205, s:.7+r()*.55, c:r()});
+  trees.sort((a,b)=>a.y-b.y);
+  for (let i=0;i<50;i++) tufts.push({x:15+r()*455, y:300+r()*230});
+  for (let i=0;i<34;i++){ const a=r()*Math.PI*2; reeds.push({x:720+Math.cos(a)*(158+r()*30), y:140+Math.sin(a)*(78+r()*18), h:12+r()*14}); }
+  for (let i=0;i<6;i++) pads.push({x:650+r()*140, y:115+r()*55});
+  for (let i=0;i<10;i++) shells.push({x:500+r()*440, y:285+r()*40});
+  return {trees,tufts,reeds,pads,shells,planted:[]};
+}
+function drawTree(ctx,x,y,s,c){
+  ctx.fillStyle='#6b4a2b'; ctx.fillRect(x-3*s,y-2*s,6*s,14*s);
+  ctx.fillStyle = c<.5 ? '#1e6a39' : '#277f48';
+  ctx.beginPath(); ctx.moveTo(x,y-38*s); ctx.lineTo(x+18*s,y); ctx.lineTo(x-18*s,y); ctx.fill();
+  ctx.fillStyle = c<.5 ? '#25804a' : '#2f9556';
+  ctx.beginPath(); ctx.moveTo(x,y-46*s); ctx.lineTo(x+13*s,y-18*s); ctx.lineTo(x-13*s,y-18*s); ctx.fill();
+}
+function zoneLabel(ctx,text,x,y){
+  ctx.font='bold 15px "Segoe UI",sans-serif'; const w = ctx.measureText(text).width + 22;
+  ctx.fillStyle='rgba(5,20,26,.6)'; rr(ctx,x,y,w,28,14); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(text,x+11,y+14.5);
+}
+function drawWorld(ctx,t,W,labels=true){
+  let g;
+  g=ctx.createLinearGradient(0,0,0,270); g.addColorStop(0,'#2c7546'); g.addColorStop(1,'#3b9556'); ctx.fillStyle=g; ctx.fillRect(0,0,480,270);
+  g=ctx.createLinearGradient(0,270,0,540); g.addColorStop(0,'#dcc47c'); g.addColorStop(1,'#c7a659'); ctx.fillStyle=g; ctx.fillRect(0,270,480,270);
+  ctx.fillStyle='rgba(150,110,50,.25)'; ctx.beginPath(); ctx.moveTo(0,540); ctx.lineTo(0,470); ctx.quadraticCurveTo(140,420,260,480); ctx.quadraticCurveTo(380,430,480,470); ctx.lineTo(480,540); ctx.fill();
+  g=ctx.createLinearGradient(480,0,480,270); g.addColorStop(0,'#6aa968'); g.addColorStop(1,'#5a9a5c'); ctx.fillStyle=g; ctx.fillRect(480,0,480,270);
+  ctx.fillStyle='#2e7fae'; ctx.beginPath(); ctx.ellipse(720,140,158,78,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3d95c6'; ctx.beginPath(); ctx.ellipse(720,140,140,66,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=2;
+  for (let i=0;i<3;i++){ ctx.beginPath(); ctx.ellipse(720,140,40+i*30+Math.sin(t*1.5+i)*4,18+i*13,0,0,Math.PI*2); ctx.stroke(); }
+  ctx.fillStyle='#3f8f43'; W.pads.forEach(p=>{ ctx.beginPath(); ctx.ellipse(p.x,p.y,10,6,0,.3,Math.PI*2); ctx.lineTo(p.x,p.y); ctx.fill(); });
+  ctx.strokeStyle='#2f6b2f'; ctx.lineWidth=2.5;
+  W.reeds.forEach(rd=>{ const sw=Math.sin(t*2+rd.x)*2.5; ctx.beginPath(); ctx.moveTo(rd.x,rd.y); ctx.quadraticCurveTo(rd.x+sw/2,rd.y-rd.h/2,rd.x+sw,rd.y-rd.h); ctx.stroke(); ctx.fillStyle='#6b4a2b'; ctx.fillRect(rd.x+sw-2,rd.y-rd.h-6,4,7); });
+  ctx.fillStyle='#ead39a'; ctx.fillRect(480,270,480,75);
+  ctx.fillStyle='#d9bf82'; W.shells.forEach(s=>{ ctx.beginPath(); ctx.arc(s.x,s.y,2.5,0,Math.PI*2); ctx.fill(); });
+  g=ctx.createLinearGradient(480,340,480,540); g.addColorStop(0,'#2a8fc4'); g.addColorStop(1,'#11507d'); ctx.fillStyle=g;
+  ctx.beginPath(); ctx.moveTo(480,540); ctx.lineTo(480,345);
+  for (let x=480;x<=960;x+=10) ctx.lineTo(x, 342+Math.sin(x/30+t*2)*4);
+  ctx.lineTo(960,540); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=3; ctx.beginPath();
+  for (let x=480;x<=960;x+=10){ const y=342+Math.sin(x/30+t*2)*4; x===480?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=2;
+  for (let y=380;y<540;y+=34){ ctx.beginPath(); for (let x=490;x<=960;x+=12){ const yy=y+Math.sin(x/40+t*1.6+y)*4; x===490?ctx.moveTo(x,yy):ctx.lineTo(x,yy); } ctx.stroke(); }
+  ctx.strokeStyle='#8b7a3a'; ctx.lineWidth=2;
+  W.tufts.forEach(tf=>{ for (let k=-1;k<=1;k++){ ctx.beginPath(); ctx.moveTo(tf.x,tf.y); ctx.lineTo(tf.x+k*5+Math.sin(t*2+tf.x)*1.5,tf.y-10); ctx.stroke(); } });
+  W.trees.forEach(tr=>drawTree(ctx,tr.x,tr.y,tr.s,tr.c));
+  W.planted.forEach(tr=>drawTree(ctx,tr.x,tr.y,Math.min(tr.s,(t-tr.t0)*1.2+.2),.3));
+  ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.setLineDash([8,8]); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(480,0); ctx.lineTo(480,540); ctx.moveTo(0,270); ctx.lineTo(480,270); ctx.stroke(); ctx.setLineDash([]);
+  if (labels){
+    zoneLabel(ctx,'🌲 Orman',10,8); zoneLabel(ctx,'🦢 Sulak Alan',490,8);
+    zoneLabel(ctx,'🌾 Bozkır (Step)',10,278); zoneLabel(ctx,'🌊 Deniz ve Kıyı',820,506);
+  }
+}
+
+/* =========================================================
+   BAŞLANGIÇ EKRANI
+   ========================================================= */
+function startScreen(){
+  S.mode = 'start'; setStep(-1);
+  stage.innerHTML = `
+  <div class="hero">
+    <canvas id="heroCv" width="400" height="400"></canvas>
+    <div>
+      <h1>BioBot <span>Biyoçeşitlilik Görevi</span></h1>
+      <p>Merhaba! Ben <b>BioBot</b>, doğayı korumak için tasarlanmış bir robotum. Türkiye’nin ormanlarında, bozkırlarında, sulak alanlarında ve denizlerinde canlılar tehlikede. Beni yönet, programla ve birlikte biyoçeşitliliği koruyalım!</p>
+      <label for="nm"><b>Koruyucu adın:</b></label>
+      <input id="nm" placeholder="Adını ve soyadını yaz" maxlength="28" autocomplete="off">
+      <button class="btn big" id="go">Göreve Başla 🚀</button>
+    </div>
+  </div>
+  <div class="feat">
+    <div><b>📡</b>Türleri tara ve tanı</div>
+    <div><b>🧩</b>Robotu kodla</div>
+    <div><b>🔗</b>Besin zinciri kur</div>
+    <div><b>🛡️</b>Ekosistemi kurtar</div>
+    <div><b>🎓</b>Testi geç, sertifika al</div>
+  </div>`;
+  const cv = $('#heroCv'), ctx = cv.getContext('2d');
+  const orbit = ['🌿','🐝','🐢','🦋','🌸','🐟','🦩','🍄'];
+  runLoop((dt,t) => {
+    ctx.clearRect(0,0,400,400);
+    const g = ctx.createRadialGradient(200,220,20,200,220,190); g.addColorStop(0,'rgba(62,230,168,.25)'); g.addColorStop(1,'rgba(62,230,168,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(200,220,190,0,Math.PI*2); ctx.fill();
+    orbit.forEach((e,i)=>{ const a=t*.5+i*Math.PI*2/orbit.length; const x=200+Math.cos(a)*165, y=210+Math.sin(a)*120; ctx.globalAlpha=.55+.45*Math.sin(a); emo(ctx,e,x,y,30+8*Math.sin(a)); });
+    ctx.globalAlpha=1;
+    drawRobot(ctx,200,230,190,t,{wave:true});
+  });
+  const go = () => {
+    const n = $('#nm').value.trim();
+    if (!n){ $('#nm').focus(); $('#nm').classList.add('shake'); setTimeout(()=>$('#nm').classList.remove('shake'),400); return; }
+    S.name = n; S.t0 = Date.now(); $('#pname').textContent = '👤 ' + n;
+    story();
+  };
+  $('#go').onclick = go;
+  $('#nm').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(()=>$('#nm').focus(),100);
+}
+async function story(){
+  sfx.pick();
+  await modal(`<div class="big">🤖🌍</div><h2>Merhaba ${esc(S.name)}!</h2>
+    <p><b>Biyoçeşitlilik</b>, bir bölgedeki tüm canlıların; yani genlerin, türlerin ve ekosistemlerin çeşitliliğidir. Ne kadar çok çeşit, o kadar sağlam bir doğa!</p>
+    <p>Türkiye; Avrupa, Asya ve Akdeniz’in buluştuğu yerde olduğu için biyoçeşitlilik bakımından çok zengin bir ülkedir. Ama bu zenginlik tehlikede. Seninle <b>5 görevi</b> tamamlayacağız:</p>
+    <ul class="klist">
+      <li>📡 <b>Keşif:</b> Canlıları tara ve tanı.</li>
+      <li>🧩 <b>Kodlama:</b> Beni programlayıp canlıları kurtar.</li>
+      <li>🔗 <b>Besin Zinciri:</b> Canlılar arasındaki bağları kur.</li>
+      <li>🛡️ <b>Kurtarma:</b> Tehditleri temizle, ekosistemi koru.</li>
+      <li>🎓 <b>Bilgi Testi:</b> Öğrendiklerini göster, sertifikanı al.</li>
+    </ul>`, [{text:'Hadi başlayalım! ▶'}]);
+  level1();
+}
+
+/* =========================================================
+   GÖREV 1 — TÜR TARAYICI (Keşif)
+   ========================================================= */
+const SPECIES = [
+  {e:'🐺', n:'Kurt', z:'Orman', x:110, y:110, tags:[['t-tur','Tür çeşitliliği']],
+   info:'Yırtıcı bir memelidir. Av hayvanlarının sayısını dengeleyerek ekosistemin sağlıklı kalmasına yardım eder.',
+   fact:'Bir ekosistemden yırtıcılar kaybolursa otçullar aşırı çoğalabilir ve bitki örtüsü zarar görür.'},
+  {e:'🍄', n:'Mantar', z:'Orman', x:340, y:215, tags:[['t-hiz','Ayrıştırıcı']],
+   info:'Ayrıştırıcı bir canlıdır. Ölü bitki ve hayvanları parçalayarak besin maddelerini toprağa geri kazandırır.',
+   fact:'Ayrıştırıcılar olmasaydı ormanlar ölü yaprak ve dallarla dolar, toprak verimsizleşirdi.'},
+  {e:'🌷', n:'Ters Lale', z:'Orman ve dağlar', x:395, y:85, tags:[['t-tur','Tür çeşitliliği'],['t-tehl','Koruma altında']],
+   info:'Anadolu’nun dağlık bölgelerinde doğal olarak yetişen, aşağı sarkan çan biçimli çiçekleriyle tanınan soğanlı bir bitkidir.',
+   fact:'Doğadan izinsiz sökülüp toplanması bu türü tehdit eder. Yabani çiçekleri koparmak yerine fotoğrafını çekmek onları korur.'},
+  {e:'🐏', n:'Anadolu Yaban Koyunu', z:'Bozkır (Konya)', x:105, y:375, tags:[['t-end','Endemik'],['t-tehl','Nesli tehlikede']],
+   info:'Yalnızca Türkiye’de, Konya Bozdağ çevresinde doğal olarak yaşayan endemik bir yaban koyunudur.',
+   fact:'Bir dönem sayıları çok azalmıştı. Koruma alanı ve üretme çalışmaları sayesinde nüfusu yeniden artırıldı.'},
+  {e:'🐝', n:'Bal Arısı', z:'Bozkır', x:290, y:470, tags:[['t-hiz','Ekosistem hizmeti']],
+   info:'Çiçekten çiçeğe polen taşıyarak bitkilerin tozlaşmasını sağlar.',
+   fact:'Yediğimiz meyve ve sebzelerin önemli bir kısmı tozlaşmaya bağlıdır. Arılar azalırsa besin üretimi de azalır.'},
+  {e:'🐈', n:'Van Kedisi', z:'Van Gölü çevresi', x:400, y:350, tags:[['t-gen','Genetik çeşitlilik']],
+   info:'Van Gölü çevresine özgü, suyu seven, beyaz tüylü bir kedi. Gözleri mavi, kehribar ya da iki farklı renkte olabilir.',
+   fact:'Aynı türün bireyleri arasındaki göz rengi, tüy yapısı gibi farklılıklar <b>GENETİK ÇEŞİTLİLİĞİ</b> gösterir.'},
+  {e:'🐦', n:'Kelaynak', z:'Sulak alan (Birecik)', x:575, y:75, tags:[['t-tehl','Nesli tehlikede']],
+   info:'Dünyada nesli en çok tehlike altındaki kuşlardan biridir. Türkiye’de Şanlıurfa Birecik’te koruma altında yaşar.',
+   fact:'Tarım ilaçları ve yaşam alanlarının bozulması yüzünden sayıları büyük ölçüde azaldı. Birecik’teki üretme istasyonu türün yaşamasına katkı sağlıyor.'},
+  {e:'🦩', n:'Flamingo', z:'Sulak alan (Tuz Gölü)', x:880, y:230, tags:[['t-eko','Sulak alan canlısı']],
+   info:'Sığ sularda, gagasıyla suyu süzerek beslenen bir kuştur.',
+   fact:'Tuz Gölü flamingoların önemli üreme alanlarındandır. Sulak alanların kuruması flamingoları doğrudan tehdit eder.'},
+  {e:'🐢', n:'Caretta caretta', z:'Kıyı (Dalyan İztuzu)', x:600, y:305, tags:[['t-tehl','Koruma altında']],
+   info:'Deniz kaplumbağasıdır. Yumurtalarını Dalyan İztuzu gibi kumsallara gömer.',
+   fact:'Yumurtadan çıkan yavrular denizi ufuktaki doğal ışıkla bulur; kumsaldaki yapay ışıklar onları yanlış yöne çekebilir.'},
+  {e:'🦭', n:'Akdeniz Foku', z:'Deniz', x:870, y:430, tags:[['t-tehl','Nesli tehlikede']],
+   info:'Dünyanın en nadir fok türlerinden biridir. Kıyıdaki deniz mağaralarında dinlenir ve yavrusunu büyütür.',
+   fact:'Kıyıların yapılaşması, deniz kirliliği ve balık ağlarına takılma, Akdeniz foku için en büyük tehditlerdir.'}
+];
+
+function showSpecies(s){
+  return modal(`<div class="big">${s.e}</div><h2 style="text-align:center">${s.n}</h2>
+    <div style="text-align:center">${s.tags.map(t=>`<span class="tag ${t[0]}">${t[1]}</span>`).join('')}<span class="tag" style="background:#0b1d26;color:#9bc0b8">📍 ${s.z}</span></div>
+    <p>${s.info}</p><div class="fact">💡 <b>Biliyor musun?</b> ${s.fact}</div>
+    <p class="small">+50 puan — Tür kataloğuna eklendi.</p>`, [{text:'Kataloğa ekle ✔'}]);
+}
+
+async function level1(){
+  S.mode='explore'; setStep(0);
+  stage.innerHTML = `<div class="lvhead"><h2>Görev 1: Tür Tarayıcı <small>Keşif</small></h2>
+    <p>BioBot’u <kbd>← ↑ ↓ →</kbd> veya <kbd>W A S D</kbd> ile sür. Bir canlıya yaklaşınca <kbd>Boşluk</kbd> tuşuna ya da <b>📡 TARA</b> düğmesine bas.</p>
+    <div class="counter">Taranan canlı: <b id="cnt">0</b> / ${SPECIES.length}</div></div>
+    <div class="cwrap"><canvas class="game" id="cv" width="960" height="540"></canvas>${padHTML(true)}</div>`;
+  bindPad();
+  const ctx = $('#cv').getContext('2d'), W = makeWorld();
+  const sp = SPECIES.map(s=>({...s,done:false}));
+  const R = {x:470,y:300,flip:false,moving:false};
+  let near=null, scanning=null, scanT=0, finished=false;
+  S.onAction = () => { if (near && !scanning){ scanning=near; scanT=0; sfx.scan(); } };
+
+  runLoop((dt,t) => {
+    if (!S.paused && !scanning) moveRobot(R,dt,230,30,930,50,505);
+    near=null; let best=80;
+    sp.forEach(s=>{ if (s.done) return; const d=Math.hypot(s.x-R.x,s.y-R.y); if (d<best){ best=d; near=s; } });
+    if (scanning){
+      scanT+=dt;
+      if (scanT>.75){
+        const s=scanning; scanning=null; s.done=true; addScore(50);
+        $('#cnt').textContent = sp.filter(x=>x.done).length;
+        showSpecies(s).then(()=>{ if (!finished && sp.every(x=>x.done)){ finished=true; endL1(); } });
+      }
+    }
+    drawWorld(ctx,t,W);
+    sp.forEach(s=>{
+      const bob=Math.sin(t*2.5+s.x)*3;
+      if (!s.done){
+        const p=(t*1.2+s.x/100)%1;
+        ctx.strokeStyle=`rgba(255,255,255,${.7*(1-p)})`; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(s.x,s.y,22+p*22,0,Math.PI*2); ctx.stroke();
+        ctx.globalAlpha=.9; emo(ctx,s.e,s.x,s.y+bob,40); ctx.globalAlpha=1;
+        ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(s.x+20,s.y-22,10,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#3b2a00'; ctx.font='bold 14px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('?',s.x+20,s.y-21);
+      } else {
+        emo(ctx,s.e,s.x,s.y+bob,40);
+        ctx.fillStyle='#3ee6a8'; ctx.beginPath(); ctx.arc(s.x+20,s.y-22,10,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle='#05261b'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center'; ctx.fillText('✓',s.x+20,s.y-21);
+        ctx.font='bold 12px "Segoe UI",sans-serif'; const w=ctx.measureText(s.n).width+12;
+        ctx.fillStyle='rgba(5,20,26,.65)'; rr(ctx,s.x-w/2,s.y+24,w,18,9); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.textBaseline='middle'; ctx.fillText(s.n,s.x,s.y+33);
+      }
+    });
+    if (near && !scanning){
+      ctx.strokeStyle='#ffd166'; ctx.setLineDash([6,6]); ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(near.x,near.y,34,t*2,t*2+Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,209,102,.95)'; rr(ctx,R.x-62,R.y-92,124,26,13); ctx.fill();
+      ctx.fillStyle='#3b2a00'; ctx.font='bold 13px "Segoe UI",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('📡 TARA: Boşluk',R.x,R.y-79);
+    }
+    if (scanning){
+      const k=scanT/.75;
+      ctx.strokeStyle=`rgba(62,230,168,${1-k*.5})`; ctx.lineWidth=3;
+      for (let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(scanning.x,scanning.y,(k*50+i*14)%60,0,Math.PI*2); ctx.stroke(); }
+      ctx.fillStyle='rgba(62,230,168,.25)'; ctx.beginPath(); ctx.moveTo(R.x,R.y-44);
+      ctx.lineTo(scanning.x-26,scanning.y); ctx.lineTo(scanning.x+26,scanning.y); ctx.fill();
+    }
+    drawRobot(ctx,R.x,R.y,62,t,{flip:R.flip,moving:R.moving});
+  });
+
+  await modal(`<div class="big">📡</div><h2>Görev 1: Tür Tarayıcı</h2>
+    <p>Haritada dört farklı yaşam alanı (ekosistem) var: <b>orman, bozkır, sulak alan ve deniz</b>. Her birinde Türkiye’de yaşayan canlılar saklanıyor.</p>
+    <p>BioBot’u canlıların yanına sür ve <b>tara</b>. Her taramada o canlı hakkında yeni bilgiler öğreneceksin. Tüm canlıları tarayınca BioBot sana 3 soru soracak.</p>
+    <p class="small">⌨️ Yön tuşları / WASD: hareket · Boşluk: tara · Dokunmatik ekranda sağ alttaki tuşları kullan.</p>`,
+    [{text:'Taramaya başla ▶'}]);
+}
+async function endL1(){
+  await sleep(300);
+  await modal(`<div class="big">🧬🐾🌍</div><h2>Biyoçeşitliliğin 3 düzeyi</h2>
+    <p>Tüm canlıları taradın! Şimdi önemli bir bilgi:</p>
+    <ul class="klist">
+      <li>🧬 <b>Genetik çeşitlilik:</b> Aynı türün bireyleri arasındaki farklılıklar (Van kedilerinin farklı göz renkleri gibi).</li>
+      <li>🐾 <b>Tür çeşitliliği:</b> Bir bölgedeki farklı canlı türlerinin sayısı ve çeşidi.</li>
+      <li>🌍 <b>Ekosistem çeşitliliği:</b> Orman, bozkır, sulak alan, deniz gibi farklı yaşam alanlarının varlığı.</li>
+    </ul>`, [{text:'Soruları cevapla ▶'}]);
+  await ask({q:'Haritada orman, bozkır, sulak alan ve deniz gibi farklı yaşam alanlarının bulunması hangi çeşitliliğe örnektir?',
+    opts:['Genetik çeşitlilik','Tür çeşitliliği','Ekosistem çeşitliliği','Kültürel çeşitlilik'], a:2,
+    exp:'Farklı yaşam alanlarının bir arada bulunması ekosistem çeşitliliğidir. Türkiye’de dağlar, ormanlar, bozkırlar, göller ve üç farklı deniz bulunur.'});
+  await ask({q:'Van kedilerinden bazılarının gözlerinin mavi, bazılarının kehribar renkli, bazılarının ise iki farklı renkte olması hangi çeşitliliğe örnektir?',
+    opts:['Ekosistem çeşitliliği','Genetik çeşitlilik','Tür çeşitliliği','Mevsimsel çeşitlilik'], a:1,
+    exp:'Hepsi aynı türdür; aralarındaki kalıtsal farklılıklar genetik çeşitliliği gösterir. Genetik çeşitlilik, türlerin hastalıklara ve değişen koşullara uyum sağlamasına yardım eder.'});
+  await ask({q:'Yalnızca belirli bir bölgede doğal olarak yaşayan, dünyanın başka hiçbir yerinde doğal olarak bulunmayan canlılara ne ad verilir?',
+    opts:['İstilacı tür','Göçmen tür','Endemik tür','Evcil tür'], a:2,
+    exp:'Endemik türler yalnızca belirli bir bölgeye özgüdür. Anadolu yaban koyunu Türkiye’ye özgü endemik bir canlıdır. Türkiye’de binlerce endemik bitki türü bulunur.'});
+  levelDone(0);
+}
+
+/* =========================================================
+   GÖREV 2 — ROBOTU KODLA
+   ========================================================= */
+const PUZZLES = [
+  { title:'Yavru Caretta’yı denize ulaştır', carry:'🐢', target:'🌊', ground:'sand',
+    story:'Yumurtadan yeni çıkan yavru kaplumbağa denize ulaşmalı. Kumsaldaki şemsiyeler, çöpler ve yapay ışıklar yolunu kesiyor. BioBot’u programla, yavruyu 🌊 denize taşı!',
+    map:['.......',
+         '.U..L..',
+         'R..G..T',
+         '.L...U.',
+         '.......'],
+    legend:{U:['⛱️','Şemsiye'],L:['💡','Yapay ışık'],G:['🗑️','Çöp']},
+    fact:'Caretta caretta yavruları denizi, ufuktaki doğal ışığı izleyerek bulur. Kumsaldaki otel ve sokak lambaları onları karaya doğru çekebilir. Bu yüzden yuvalama kumsallarında gece ışıklandırması sınırlandırılır ve yuvalar işaretlenerek korunur.'},
+  { title:'Kelaynak yavrusunu yuvasına götür', carry:'🐣', target:'🪺', ground:'grass',
+    story:'Birecik’te yuvadan düşen kelaynak yavrusunu yuvasına (🪺) geri götür. Tarım ilacı atılmış tarlalardan (🧪), elektrik hatlarından (⚡) ve inşaat alanlarından (🏗️) uzak dur!',
+    map:['..E...T',
+         '.P..H..',
+         '...E...',
+         '.H...P.',
+         'R....H.'],
+    legend:{P:['🧪','Tarım ilacı'],E:['⚡','Elektrik hattı'],H:['🏗️','İnşaat']},
+    fact:'Kelaynakların sayısı, 1950’lerden sonra tarım ilaçlarının da etkisiyle hızla azaldı. Bugün Birecik’teki koruma ve üretme çalışmaları sayesinde tür Türkiye’de yaşamaya devam ediyor.'},
+  { title:'Tohumları Gen Bankası’na taşı', carry:'', target:'🏛️', ground:'soil',
+    story:'Önce iki yerli bitki tohumunu (🌰) topla, sonra Tohum Gen Bankası’na (🏛️) götür. Orman yangınlarından (🔥), kesilmiş ağaçlardan (🪓) ve çöplerden (🗑️) kaçın! Not: Bankaya iki tohumu da toplamadan girersen kabul edilmez.',
+    map:['....F.T',
+         '.FS....',
+         '...A.F.',
+         '.A...S.',
+         'R..G...'],
+    legend:{F:['🔥','Yangın'],A:['🪓','Ağaç kesimi'],G:['🗑️','Çöp']},
+    fact:'Tohum gen bankaları, bitki tohumlarını soğuk ve kuru ortamda uzun yıllar saklar. Ankara’daki Türkiye Tohum Gen Bankası, binlerce yerli bitki türünün tohumunu gelecek kuşaklar için korur. Bir tür doğada azalsa bile bu tohumlarla yeniden yetiştirilebilir.'}
+];
+const DIRS = {U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+const ARROW = {U:'⬆',D:'⬇',L:'⬅',R:'➡'};
+
+function parsePuzzle(p){
+  const o = {W:p.map[0].length, H:p.map.length, seeds:[], obs:{}};
+  p.map.forEach((row,y)=>[...row].forEach((c,x)=>{
+    if (c==='R') o.start=[x,y];
+    else if (c==='T') o.target=[x,y];
+    else if (c==='S') o.seeds.push([x,y]);
+    else if (c!=='.') o.obs[x+','+y]=c;
+  }));
+  return o;
+}
+function solve(P){
+  const full=(1<<P.seeds.length)-1, key=(x,y,m)=>x+','+y+','+m;
+  const q=[[P.start[0],P.start[1],0,0]], seen=new Set([key(P.start[0],P.start[1],0)]);
+  while (q.length){
+    const [x,y,m,d]=q.shift();
+    for (const k in DIRS){
+      const nx=x+DIRS[k][0], ny=y+DIRS[k][1];
+      if (nx<0||ny<0||nx>=P.W||ny>=P.H||P.obs[nx+','+ny]) continue;
+      let nm=m; P.seeds.forEach((s,i)=>{ if (s[0]===nx&&s[1]===ny) nm|=1<<i; });
+      if (nx===P.target[0]&&ny===P.target[1]&&nm===full) return d+1;
+      const kk=key(nx,ny,nm); if (!seen.has(kk)){ seen.add(kk); q.push([nx,ny,nm,d+1]); }
+    }
+  }
+  return -1;
+}
+
+async function level2(){
+  S.mode='code'; setStep(1);
+  await modal(`<div class="big">🧩🤖</div><h2>Görev 2: Robotu Kodla</h2>
+    <p>Robotlar, verilen komutları <b>sırayla</b> uygular. Bu komut dizisine <b>algoritma</b> denir.</p>
+    <p>Yön düğmelerine basarak BioBot için bir program yaz, sonra <b>▶ Çalıştır</b>’a bas. Robot her komutta <b>bir kare</b> ilerler. Engellere çarparsa ya da hedefe ulaşamazsa programını düzeltip tekrar dene.</p>
+    <p class="small">💡 Ne kadar az komut ve az deneme, o kadar çok puan! Klavyede ok tuşlarıyla komut ekleyebilir, <kbd>Enter</kbd> ile çalıştırabilir, <kbd>Backspace</kbd> ile son komutu silebilirsin.</p>`,
+    [{text:'Programlamaya başla ▶'}]);
+  playPuzzle(0);
+}
+function playPuzzle(pi){
+  const p = PUZZLES[pi], P = parsePuzzle(p), opt = solve(P), CS = 84, MAXC = 20;
+  stage.innerHTML = `<div class="lvhead"><h2>Görev 2: Robotu Kodla <small>Bölüm ${pi+1} / ${PUZZLES.length}</small></h2></div>
+  <div class="codegrid">
+    <div class="cwrap"><canvas class="game" id="gc" width="${P.W*CS}" height="${P.H*CS}"></canvas></div>
+    <div class="panel">
+      <div class="ptitle">${p.carry||'🌰'} ${p.title}</div>
+      <div class="pstory">${p.story}</div>
+      <div class="cmds">
+        <button class="cU" data-c="U" title="Yukarı">⬆</button><button class="cL" data-c="L" title="Sola">⬅</button>
+        <button class="cD" data-c="D" title="Aşağı">⬇</button><button class="cR" data-c="R" title="Sağa">➡</button>
+      </div>
+      <div class="prog" id="prog"></div>
+      <div class="pinfo"><span>Komut: <b id="pc">0</b>/${MAXC}</span><span>Deneme: <b id="att">0</b></span></div>
+      <div class="row">
+        <button class="btn" id="run">▶ Çalıştır</button>
+        <button class="btn ghost" id="undo">⌫ Geri al</button>
+        <button class="btn ghost" id="clr">🗑 Temizle</button>
+      </div>
+      <div class="legend">${Object.values(p.legend).map(l=>`<span>${l[0]} ${l[1]}</span>`).join('')}<span>${p.target} Hedef</span>${P.seeds.length?'<span>🌰 Tohum</span>':''}</div>
+    </div>
+  </div>`;
+  const ctx = $('#gc').getContext('2d');
+  let prog=[], running=false, attempts=0, active=-1, badIdx=-1;
+  const R = {cx:P.start[0], cy:P.start[1], px:0, py:0, crash:0, flip:false, got:new Set(), happy:0};
+  const reset = () => { R.cx=P.start[0]; R.cy=P.start[1]; R.px=R.cx*CS+CS/2; R.py=R.cy*CS+CS/2; R.got=new Set(); R.flip=false; };
+  reset();
+  const renderProg = () => {
+    $('#prog').innerHTML = prog.length ? prog.map((c,i)=>`<span class="chip ${i===active?'act':''} ${i===badIdx?'bad':''}" data-i="${i}"><small>${i+1}</small>${ARROW[c]}</span>`).join('')
+      : '<span class="empty">Programın boş. Yön düğmelerine basarak komut ekle…</span>';
+    $('#pc').textContent = prog.length;
+    $('#prog').querySelectorAll('.chip').forEach(ch => ch.onclick = () => { if (running) return; prog.splice(+ch.dataset.i,1); badIdx=-1; renderProg(); });
+    document.querySelectorAll('.cmds button,#undo,#clr,#run').forEach(b=>b.disabled=running);
+  };
+  const addCmd = c => { if (running) return; if (prog.length>=MAXC){ toast('⚠️ En fazla '+MAXC+' komut ekleyebilirsin.'); return; } prog.push(c); badIdx=-1; sfx.pick(); renderProg(); };
+  S.onCode = addCmd;
+  S.onUndo = () => { if (!running && prog.length){ prog.pop(); badIdx=-1; renderProg(); } };
+  S.onRun = () => run();
+  document.querySelectorAll('.cmds button').forEach(b => b.onclick = () => addCmd(b.dataset.c));
+  $('#undo').onclick = S.onUndo;
+  $('#clr').onclick = () => { if (!running){ prog=[]; badIdx=-1; renderProg(); } };
+  $('#run').onclick = () => run();
+  renderProg();
+
+  async function fail(msg, idx){
+    attempts++; $('#att').textContent=attempts; sfx.bad(); badIdx=idx; active=-1;
+    toast(msg, 3200); await sleep(900); reset(); running=false; renderProg();
+  }
+  async function run(){
+    if (running) return;
+    if (!prog.length){ toast('ℹ️ Önce programına komut eklemelisin.'); return; }
+    running=true; badIdx=-1; reset(); renderProg();
+    await sleep(250);
+    for (let i=0;i<prog.length;i++){
+      active=i; renderProg();
+      const [dx,dy]=DIRS[prog[i]], nx=R.cx+dx, ny=R.cy+dy;
+      if (dx) R.flip = dx<0;
+      if (nx<0||ny<0||nx>=P.W||ny>=P.H){ R.px+=dx*CS*.3; R.py+=dy*CS*.3; R.crash=.8; return fail(`💥 ${i+1}. komutta BioBot haritanın dışına çıkmaya çalıştı! Programını düzelt.`, i); }
+      const ob = P.obs[nx+','+ny];
+      if (ob){ R.px+=dx*CS*.35; R.py+=dy*CS*.35; R.crash=.8; const l=p.legend[ob]; return fail(`💥 ${i+1}. komutta BioBot ${l[0]} <b>${l[1].toLowerCase()}</b> engeline çarptı! Programını düzelt.`, i); }
+      R.cx=nx; R.cy=ny; sfx.step();
+      await sleep(380);
+      P.seeds.forEach((s,k)=>{ if (s[0]===nx&&s[1]===ny&&!R.got.has(k)){ R.got.add(k); sfx.pick(); } });
+      if (nx===P.target[0]&&ny===P.target[1]){
+        if (R.got.size===P.seeds.length) return success();
+        toast('🌰 Önce tüm tohumları toplamalısın! BioBot bankanın önünden geçip devam ediyor.', 2500);
+      }
+    }
+    return fail('🤔 Program bitti ama BioBot hedefe ulaşamadı. Komutları kontrol et!', -1);
+  }
+  async function success(){
+    active=-1; R.happy=1; sfx.win();
+    const extra = Math.max(0, prog.length-opt);
+    const pts = Math.max(50, 150 - extra*10 - attempts*20);
+    addScore(pts);
+    await sleep(600);
+    await modal(`<div class="big">${p.target}✨</div><h2 style="text-align:center">Başardın!</h2>
+      <p style="text-align:center">Programın <b>${prog.length}</b> komuttan oluşuyordu. En kısa çözüm <b>${opt}</b> komut. ${extra===0?'🌟 Mükemmel algoritma!':''}<br>Kazandığın puan: <b style="color:var(--sun)">+${pts}</b></p>
+      <div class="fact">💡 <b>Biliyor musun?</b> ${p.fact}</div>`, [{text: pi<PUZZLES.length-1 ? 'Sonraki bölüm ▶' : 'Görevi bitir ✔'}]);
+    if (pi<PUZZLES.length-1) playPuzzle(pi+1); else { S.mode=''; levelDone(1); }
+  }
+
+  const ground = {sand:['#f0dca6','#e6cd8f'], grass:['#79b86a','#6aa95c'], soil:['#b98d5b','#a87d4e']}[p.ground];
+  runLoop((dt,t) => {
+    const tx=R.cx*CS+CS/2, ty=R.cy*CS+CS/2;
+    if (R.crash<=0){ R.px+=(tx-R.px)*Math.min(1,dt*12); R.py+=(ty-R.py)*Math.min(1,dt*12); }
+    R.crash=Math.max(0,R.crash-dt);
+    for (let y=0;y<P.H;y++) for (let x=0;x<P.W;x++){
+      ctx.fillStyle = (x+y)%2 ? ground[0] : ground[1]; ctx.fillRect(x*CS,y*CS,CS,CS);
+    }
+    if (p.ground==='sand'){
+      const g=ctx.createLinearGradient((P.W-1)*CS,0,P.W*CS,0); g.addColorStop(0,'#5fb3d8'); g.addColorStop(1,'#2a7fb5');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(P.W*CS,0); ctx.lineTo((P.W-1)*CS+10,0);
+      for (let y=0;y<=P.H*CS;y+=12) ctx.lineTo((P.W-1)*CS+6+Math.sin(y/20+t*2)*6,y);
+      ctx.lineTo(P.W*CS,P.H*CS); ctx.fill();
+    }
+    ctx.strokeStyle='rgba(0,0,0,.12)'; ctx.lineWidth=1;
+    for (let x=0;x<=P.W;x++){ ctx.beginPath(); ctx.moveTo(x*CS,0); ctx.lineTo(x*CS,P.H*CS); ctx.stroke(); }
+    for (let y=0;y<=P.H;y++){ ctx.beginPath(); ctx.moveTo(0,y*CS); ctx.lineTo(P.W*CS,y*CS); ctx.stroke(); }
+    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.setLineDash([6,6]); ctx.lineWidth=2;
+    ctx.strokeRect(P.start[0]*CS+6,P.start[1]*CS+6,CS-12,CS-12); ctx.setLineDash([]);
+    const [gx,gy]=P.target, pl=.5+.5*Math.sin(t*4);
+    ctx.fillStyle=`rgba(255,209,102,${.25+pl*.25})`; rr(ctx,gx*CS+5,gy*CS+5,CS-10,CS-10,14); ctx.fill();
+    emo(ctx,p.target,gx*CS+CS/2,gy*CS+CS/2+Math.sin(t*3)*2,44);
+    for (const k in P.obs){ const [x,y]=k.split(',').map(Number); emo(ctx,p.legend[P.obs[k]][0],x*CS+CS/2,y*CS+CS/2,42); }
+    P.seeds.forEach((s,k)=>{ if (!R.got.has(k)) emo(ctx,'🌰',s[0]*CS+CS/2,s[1]*CS+CS/2+Math.sin(t*3+k)*3,36); });
+    const eye = R.crash>0 ? '#ff6b6b' : '#3ee6a8';
+    drawRobot(ctx,R.px,R.py+4,58,t,{flip:R.flip,moving:running&&R.crash<=0,shake:R.crash>0,eye,happy:R.happy});
+    if (p.carry) emo(ctx,p.carry,R.px+(R.flip?-22:22),R.py-34,24);
+    if (P.seeds.length && R.got.size){ ctx.fillStyle='rgba(5,20,26,.7)'; rr(ctx,R.px-20,R.py-58,40,20,10); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center'; ctx.fillText('🌰 '+R.got.size,R.px,R.py-47); }
+  });
+}
+
+/* =========================================================
+   GÖREV 3 — BESİN ZİNCİRİ
+   ========================================================= */
+const CHAINS = [
+  { title:'Bozkırda bir besin zinciri',
+    items:[['🌾','Ot','Üretici'],['🦗','Çekirge','1. tüketici (otçul)'],['🐸','Kurbağa','2. tüketici'],['🐍','Yılan','3. tüketici'],['🦅','Kartal','Son tüketici']],
+    q:{q:'Tarım ilaçları yüzünden bu bölgedeki kurbağalar yok olursa ne olur?',
+       opts:['Çekirgeler azalır, yılanlar çoğalır','Çekirgeler çoğalıp otları tüketir; yılanlar ve kartallar besin bulmakta zorlanır','Hiçbir canlı etkilenmez','Yalnızca otlar azalır, diğerleri etkilenmez'], a:1,
+       exp:'Kurbağalar çekirgeleri yiyerek onları dengeler. Kurbağalar yok olursa çekirgeler çoğalır ve otları tüketir; yılanlar ve onları yiyen kartallar da besin bulamaz. Bir türün kaybı tüm zinciri etkiler!'}},
+  { title:'Karadeniz’de bir besin zinciri',
+    items:[['🌿','Fitoplankton','Üretici (su yosunu)'],['🦐','Zooplankton','1. tüketici'],['🐟','Hamsi','2. tüketici'],['🐬','Yunus','Son tüketici']],
+    q:{q:'Karadeniz’de hamsi aşırı avlanırsa ne olabilir?',
+       opts:['Yunuslar ve hamsiyle beslenen diğer canlılar besin bulmakta zorlanır','Fitoplanktonlar tamamen yok olur','Yunusların sayısı hızla artar','Hiçbir değişiklik olmaz'], a:0,
+       exp:'Hamsi, birçok balık, kuş ve yunus için temel besindir. Aşırı avlanma yalnızca hamsiyi değil, onunla beslenen tüm canlıları etkiler. Av yasakları ve av sezonları bu yüzden önemlidir.'}}
+];
+async function level3(){
+  S.mode='chain'; setStep(2);
+  await modal(`<div class="big">🔗🌾➜🦅</div><h2>Görev 3: Besin Zinciri</h2>
+    <p>Ekosistemdeki canlılar birbirine <b>besin zincirleriyle</b> bağlıdır. Zincir, kendi besinini üreten <b>üreticilerle</b> (bitkiler, su yosunları) başlar; enerji, onları yiyen <b>tüketicilere</b> aktarılır.</p>
+    <p>Kartlara <b>doğru sırayla</b> tıklayarak zinciri kur: önce üretici, sonra onu yiyen canlı…</p>`, [{text:'Zinciri kur ▶'}]);
+  playChain(0);
+}
+function playChain(ci){
+  const C = CHAINS[ci], it = C.items; let next = 0, mistakes = 0;
+  stage.innerHTML = `<div class="lvhead"><h2>Görev 3: Besin Zinciri <small>${ci+1} / ${CHAINS.length}</small></h2>
+    <p><b>${C.title}:</b> Canlıları enerjinin akış yönüne göre sırala. Önce kendi besinini üreten canlıya tıkla!</p></div>
+    <div class="chain" id="chain">${it.map((x,i)=>`<div class="slot" id="sl${i}"><div class="sllab">${x[2]}</div><div class="slin">❔</div><div class="slname">&nbsp;</div></div>${i<it.length-1?'<div class="arrow">➜</div>':''}`).join('')}</div>
+    <div class="pool" id="pool">${shuffle(it.map((x,i)=>i)).map(i=>`<button class="card" data-i="${i}"><span class="ce">${it[i][0]}</span><span>${it[i][1]}</span></button>`).join('')}</div>
+    <div class="hint" id="hint"></div><div id="cnote"></div>`;
+  document.querySelectorAll('.card').forEach(b => b.onclick = async () => {
+    const i = +b.dataset.i;
+    if (i === next){
+      sfx.ok(); addScore(20); b.classList.add('used');
+      const sl = $('#sl'+i); sl.classList.add('full'); sl.querySelector('.slin').textContent = it[i][0]; sl.querySelector('.slname').textContent = it[i][1];
+      $('#hint').textContent = ''; next++;
+      if (next === it.length){
+        $('#chain').classList.add('flow');
+        if (!mistakes) addScore(30);
+        $('#cnote').innerHTML = `<div class="note">⚡ <b>Harika!</b> Enerji <b>${it.map(x=>x[1]).join(' ➜ ')}</b> yönünde akar. Her basamakta enerjinin bir kısmı canlının yaşamsal faaliyetlerinde kullanılır ve ısı olarak kaybolur. Bu yüzden zincirin üst basamaklarında daha az sayıda canlı bulunur.<br><br>🍄 Unutma: Mantar ve bakteriler gibi <b>ayrıştırıcılar</b>, zincirdeki canlılar öldüğünde onları parçalayarak maddeleri toprağa ve suya geri kazandırır.
+          ${!mistakes?'<br><br>🌟 Hiç hata yapmadın: <b>+30 bonus puan!</b>':''}</div>
+          <div class="row center"><button class="btn sun" id="qbtn">🤖 BioBot’un sorusunu cevapla</button></div>`;
+        $('#qbtn').onclick = async () => {
+          await ask(C.q, 100);
+          if (ci < CHAINS.length-1) playChain(ci+1); else levelDone(2);
+        };
+      }
+    } else {
+      mistakes++; sfx.bad(); addScore(-5);
+      b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+      $('#hint').textContent = `🤔 ${it[i][1]} şimdi değil. Sıradaki basamak: “${it[next][2]}”. ${next===0?'Kendi besinini kim üretir?':'Bir önceki canlıyı kim yer?'}`;
+    }
+  });
+}
+
+/* =========================================================
+   GÖREV 4 — EKOSİSTEMİ KURTAR
+   ========================================================= */
+const THREATS = {
+  trash:    {e:'🗑️', n:'Kirlilik', info:'Çöpler ve plastikler toprağı ve suyu kirletir. Hayvanlar plastikleri besin sanıp yutabilir.'},
+  fire:     {e:'🔥', n:'Yangın ve habitat kaybı', info:'Yangınlar ve yapılaşma canlıların yaşam alanlarını yok eder. Habitat kaybı biyoçeşitliliğin en büyük tehdididir. Yangınlar hızla yayılır, çabuk söndür!'},
+  trap:     {e:'🪤', n:'Kaçak avlanma', info:'Kaçak ve aşırı avlanma, türlerin nüfusunu hızla azaltır ve neslini tükenme noktasına getirebilir.'},
+  invasive: {e:'🐡', n:'İstilacı tür', info:'Başka bölgelerden gelen istilacı türler yerli canlılarla rekabet eder. Örneğin Süveyş Kanalı’ndan Akdeniz’e geçen zehirli balon balığı yerli türlere ve balıkçılığa zarar verir. Hızla çoğalırlar!'}
+};
+async function level4(){
+  S.mode='rescue'; setStep(3);
+  stage.innerHTML = `<div class="lvhead"><h2>Görev 4: Ekosistemi Kurtar <small>45 saniye</small></h2>
+    <p>Tehditlerin üzerine sürerek onları temizle. 🌱 fidanları toplayarak ekosistemin sağlığını artır. Sağlık çubuğu sıfırlanmadan süreyi tamamla!</p></div>
+    <div class="cwrap"><canvas class="game" id="cv" width="960" height="540"></canvas>${padHTML(false)}</div>`;
+  bindPad();
+  const ctx = $('#cv').getContext('2d'), W = makeWorld();
+  const R = {x:470,y:300,flip:false,moving:false};
+  const TOTAL = 45;
+  let th=[], parts=[], health=100, time=TOTAL, spawnT=1, sapT=5, sap=null, started=false, over=false, count=0;
+  const seen={}, stats={trash:0,fire:0,trap:0,invasive:0,sapling:0};
+  S.onAction = null;
+  const r = (a,b) => a + Math.random()*(b-a);
+  const inLake = (x,y) => ((x-720)/158)**2 + ((y-140)/78)**2 < 1;
+  function spot(type){
+    for (let k=0;k<30;k++){
+      let x,y;
+      if (type==='invasive'){ x=r(520,920); y=r(380,500); }
+      else if (type==='fire'){ x=r(40,440); y=Math.random()<.65?r(55,250):r(310,500); }
+      else if (type==='trap'){ if (Math.random()<.7){ x=r(40,440); y=r(55,500); } else { x=r(510,930); y=r(40,250); if (inLake(x,y)) continue; } }
+      else { const z=Math.random(); if (z<.4){ x=r(510,930); y=r(285,330); } else if (z<.7){ x=r(40,440); y=r(300,500); } else { x=r(520,920); y=r(370,500); } }
+      if (Math.hypot(x-R.x,y-R.y)>110 && th.every(o=>Math.hypot(o.x-x,o.y-y)>40)) return [x,y];
+    }
+    return null;
+  }
+  function add(type,x,y){ if (x===undefined){ const p=spot(type); if (!p) return; [x,y]=p; } th.push({type,x,y,age:0,born:performance.now()/1000}); }
+  function burst(x,y,c){ for (let i=0;i<16;i++){ const a=Math.random()*Math.PI*2, v=r(60,200); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.7,c}); } }
+
+  runLoop((dt,t) => {
+    if (started && !over && !S.paused){
+      time -= dt; moveRobot(R,dt,280,30,930,50,505);
+      spawnT -= dt;
+      if (spawnT<=0){
+        spawnT = 1.6 - .7*(1-time/TOTAL);
+        const roll=Math.random();
+        add(roll<.32?'trash':roll<.55?'fire':roll<.78?'trap':'invasive');
+      }
+      for (const o of th.slice()){
+        o.age += dt;
+        if (o.type==='fire' && o.age>5 && th.length<16){ o.age=0; const a=Math.random()*Math.PI*2; const nx=clamp(o.x+Math.cos(a)*60,40,440), ny=clamp(o.y+Math.sin(a)*60,55,505); if (Math.hypot(nx-R.x,ny-R.y)>60) add('fire',nx,ny); }
+        if (o.type==='invasive' && o.age>6.5 && th.length<16){ o.age=0; add('invasive',clamp(o.x+r(-70,70),520,920),clamp(o.y+r(-50,50),380,500)); }
+      }
+      for (let i=th.length-1;i>=0;i--){
+        const o=th[i];
+        if (Math.hypot(o.x-R.x,o.y-R.y)<44){
+          th.splice(i,1); stats[o.type]++; count++; addScore(15); burst(o.x,o.y,'#3ee6a8'); sfx.scan();
+          if (!seen[o.type]){ seen[o.type]=1; const T=THREATS[o.type]; toast(`${T.e} <b>${T.n}:</b> ${T.info}`, 5500); }
+        }
+      }
+      sapT -= dt;
+      if (!sap && sapT<=0){ const p=spot('trap'); if (p) sap={x:p[0],y:p[1],life:7}; sapT=6; }
+      if (sap){
+        sap.life -= dt;
+        if (Math.hypot(sap.x-R.x,sap.y-R.y)<44){
+          health=Math.min(100,health+10); stats.sapling++; addScore(20); burst(sap.x,sap.y,'#ffd166'); sfx.ok();
+          W.planted.push({x:sap.x,y:sap.y+20,s:.8,t0:t});
+          if (!seen.sapling){ seen.sapling=1; toast('🌱 <b>Ağaçlandırma:</b> Yerli türlerle yapılan ağaçlandırma, bozulan yaşam alanlarını onarır. (+10 sağlık)', 5000); }
+          sap=null;
+        } else if (sap.life<=0) sap=null;
+      }
+      health = clamp(health - dt*.6*th.length, 0, 100);
+      if (health<=0){ over=true; lose(); }
+      else if (time<=0){ time=0; over=true; win(); }
+    }
+    parts.forEach(p=>{ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=.92; p.vy*=.92; p.life-=dt; });
+    parts = parts.filter(p=>p.life>0);
+
+    drawWorld(ctx,t,W,false);
+    const dim = 1 - health/100;
+    if (dim>0){ ctx.fillStyle=`rgba(60,40,30,${dim*.45})`; ctx.fillRect(0,0,960,540); }
+    th.forEach(o=>{
+      const pl=.5+.5*Math.sin(t*6+o.x);
+      ctx.fillStyle=`rgba(255,80,80,${.18+pl*.18})`; ctx.beginPath(); ctx.arc(o.x,o.y+4,26+pl*4,0,Math.PI*2); ctx.fill();
+      const sc = o.type==='fire' ? 1+Math.sin(t*14+o.x)*.08 : 1;
+      const yy = o.type==='invasive' ? o.y+Math.sin(t*3+o.x)*5 : o.y;
+      const appear = Math.min(1,(t-o.born)*4);
+      emo(ctx,THREATS[o.type].e,o.x,yy,36*sc*appear);
+    });
+    if (sap){ ctx.fillStyle='rgba(255,209,102,.3)'; ctx.beginPath(); ctx.arc(sap.x,sap.y,24+Math.sin(t*5)*4,0,Math.PI*2); ctx.fill(); emo(ctx,'🌱',sap.x,sap.y+Math.sin(t*4)*3,34); }
+    parts.forEach(p=>{ ctx.globalAlpha=Math.max(0,p.life/.7); ctx.fillStyle=p.c; ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2); ctx.fill(); });
+    ctx.globalAlpha=1;
+    drawRobot(ctx,R.x,R.y,62,t,{flip:R.flip,moving:R.moving,eye:health<30?'#ff6b6b':'#3ee6a8'});
+    // HUD
+    ctx.fillStyle='rgba(5,20,26,.75)'; rr(ctx,12,10,330,48,14); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold 13px "Segoe UI",sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText('🌍 Ekosistem sağlığı: %'+Math.ceil(health),24,24);
+    ctx.fillStyle='#0b1d26'; rr(ctx,24,36,306,12,6); ctx.fill();
+    ctx.fillStyle = health>60?'#3ee6a8':health>30?'#ffd166':'#ff6b6b'; rr(ctx,24,36,Math.max(6,306*health/100),12,6); ctx.fill();
+    ctx.fillStyle='rgba(5,20,26,.75)'; rr(ctx,800,10,148,48,14); ctx.fill();
+    ctx.fillStyle = time<10?'#ff6b6b':'#fff'; ctx.font='bold 22px "Segoe UI",sans-serif'; ctx.textAlign='center';
+    ctx.fillText('⏱ '+Math.ceil(time)+' sn',874,34);
+    ctx.fillStyle='rgba(5,20,26,.75)'; rr(ctx,355,10,200,48,14); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold 15px "Segoe UI",sans-serif';
+    ctx.fillText('🧹 Temizlenen: '+count,455,34);
+    if (!started && !over){ ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(0,0,960,540); }
+  });
+
+  await modal(`<div class="big">🛡️</div><h2>Görev 4: Ekosistemi Kurtar</h2>
+    <p>Biyoçeşitliliği tehdit eden etkenler haritada belirecek. BioBot’u üzerlerine sürerek temizle. Ne kadar çok tehdit kalırsa ekosistemin sağlığı o kadar hızlı düşer!</p>
+    <div class="legend-grid">
+      ${Object.values(THREATS).map(T=>`<div><span class="le">${T.e}</span><b>${T.n}</b><br>${T.info.split('. ')[0]}.</div>`).join('')}
+      <div><span class="le">🌱</span><b>Fidan (iyi!)</b><br>Topla ve ağaç dik: ekosistemin sağlığı artar.</div>
+    </div>`, [{text:'Hazırım! ▶'}]);
+  for (const n of ['3','2','1']){ toast(`<div style="text-align:center;font-size:26px;font-weight:800">${n}</div>`, 900); beep(500,.08); await sleep(800); }
+  toast('<div style="text-align:center;font-size:22px;font-weight:800">🚀 Başla!</div>', 1000); beep(900,.15);
+  started = true;
+
+  async function win(){
+    const bonus = Math.round(health*2); addScore(bonus); sfx.win();
+    await sleep(400);
+    await modal(`<div class="big">🌍💚</div><h2 style="text-align:center">Ekosistemi kurtardın!</h2>
+      <p style="text-align:center">Kalan sağlık: <b>%${Math.ceil(health)}</b> → <b style="color:var(--sun)">+${bonus}</b> bonus puan</p>
+      <div class="legend-grid">
+        ${Object.keys(THREATS).map(k=>`<div><span class="le">${THREATS[k].e}</span><b>${THREATS[k].n}</b><br>Temizlenen: <b>${stats[k]}</b></div>`).join('')}
+        <div><span class="le">🌱</span><b>Dikilen fidan</b><br>Toplam: <b>${stats.sapling}</b></div>
+      </div>
+      <div class="fact">💡 Gerçek hayatta bu tehditlerle robotlar değil, <b>hepimiz</b> mücadele ediyoruz: çöpleri azaltarak, ormanda ateş yakmayarak, yaban hayatına zarar vermeyerek ve doğal alanları koruyarak.</div>`,
+      [{text:'Devam ▶'}]);
+    await ask({q:'Aşağıdakilerden hangisi biyoçeşitliliği tehdit eden en önemli etkenlerden biridir?',
+      opts:['Milli park sayısının artması','Doğal yaşam alanlarının yok olması (habitat kaybı)','Tohum gen bankalarının kurulması','Ağaçlandırma çalışmaları'], a:1,
+      exp:'Ormanların yok olması, sulak alanların kurutulması ve plansız yapılaşma canlıların yaşam alanlarını ortadan kaldırır. Diğer seçenekler biyoçeşitliliği korumaya yöneliktir.'});
+    levelDone(3);
+  }
+  async function lose(){
+    sfx.bad();
+    await modal(`<div class="big">😟</div><h2 style="text-align:center">Ekosistem çok zarar gördü!</h2>
+      <p>Tehditler birikince ekosistemin sağlığı hızla düştü. Gerçek doğada da böyledir: Sorunlar ne kadar erken çözülürse doğa o kadar kolay iyileşir.</p>
+      <p class="small">💡 İpucu: Yangınlar ve istilacı türler kendiliğinden çoğalır; önce onları temizle. Fidanları toplamayı unutma!</p>`,
+      [{text:'🔄 Tekrar dene'}]);
+    level4();
+  }
+}
+
+/* =========================================================
+   GÖREV 5 — BİLGİ TESTİ
+   ========================================================= */
+const QUIZ = [
+  {q:'Biyoçeşitlilik en doğru şekilde nasıl tanımlanır?',
+   opts:['Bir bölgedeki hayvanların sayısı','Bir bölgedeki genlerin, türlerin ve ekosistemlerin çeşitliliğinin tümü','Yalnızca bitki türlerinin sayısı','Bir ülkedeki milli parkların sayısı'], a:1,
+   exp:'Biyoçeşitlilik genetik, tür ve ekosistem çeşitliliğini birlikte kapsar.'},
+  {q:'Türkiye’nin biyoçeşitlilik bakımından zengin olmasının temel nedeni nedir?',
+   opts:['Yalnızca denizlerle çevrili olması','Farklı iklim tiplerine, yer şekillerine sahip olması ve üç farklı bitki coğrafyası bölgesinin kesiştiği yerde bulunması','Nüfusunun kalabalık olması','Büyük şehirlerinin çok olması'], a:1,
+   exp:'Türkiye; Avrupa-Sibirya, Akdeniz ve İran-Turan bitki coğrafyası bölgelerinin buluştuğu yerdedir. Farklı iklim ve yer şekilleri pek çok farklı yaşam alanı oluşturur.'},
+  {q:'Aşağıdakilerden hangisi Türkiye’ye özgü (endemik) bir canlıdır?',
+   opts:['Anadolu yaban koyunu','Afrika fili','Kutup ayısı','Kanguru'], a:0,
+   exp:'Anadolu yaban koyunu yalnızca Türkiye’de, Konya Bozdağ çevresinde doğal olarak yaşar.'},
+  {q:'Caretta caretta yavrularını kumsalda en çok tehdit eden insan kaynaklı etken hangisidir?',
+   opts:['Denizdeki dalgalar','Kumsaldaki yapay ışıklar','Ay ışığı','Deniz yosunları'], a:1,
+   exp:'Yavrular denizi ufuktaki doğal ışıkla bulur. Kumsaldaki yapay ışıklar onları karaya doğru çeker.'},
+  {q:'İstilacı türler ekosisteme nasıl zarar verir?',
+   opts:['Yerli türlerle besin ve alan için rekabet ederek onların azalmasına yol açarlar','Ekosistemdeki tür sayısını her zaman artırırlar','Hiçbir canlıyı etkilemezler','Yalnızca havayı kirletirler'], a:0,
+   exp:'İstilacı türlerin yeni ortamda doğal düşmanları genellikle yoktur; hızla çoğalır ve yerli türleri baskılarlar.'},
+  {q:'Arıların azalması öncelikle neyi olumsuz etkiler?',
+   opts:['Deniz suyunun tuzluluğunu','Bitkilerin tozlaşmasını ve dolayısıyla besin üretimini','Rüzgârın hızını','Kayaların aşınmasını'], a:1,
+   exp:'Arılar ve diğer tozlaştırıcılar olmadan pek çok meyve ve sebze ürün veremez.'},
+  {q:'Tohum gen bankalarının amacı nedir?',
+   opts:['Tohumları satarak para kazanmak','Bitki türlerinin tohumlarını ve genetik çeşitliliğini gelecek için korumak','Yabancı bitkileri yaymak','Tarım ilacı üretmek'], a:1,
+   exp:'Gen bankaları, doğada azalan bir türün bile gelecekte yeniden yetiştirilebilmesini sağlar.'},
+  {q:'Milli parkların kurulma amacı aşağıdakilerden hangisidir?',
+   opts:['Doğal ve kültürel değerleri koruyarak gelecek kuşaklara aktarmak','Yeni fabrikalar kurmak','Avcılığı serbest bırakmak','Ormanları kesip tarla açmak'], a:0,
+   exp:'Milli parklar ve koruma alanları, canlıların yaşam alanlarını güvence altına alır.'},
+  {q:'Bir besin zincirinde üreticiler hangi canlılardır?',
+   opts:['Yırtıcı hayvanlar','Kendi besinini fotosentezle üreten bitkiler ve su yosunları','Mantarlar ve bakteriler','Otçul hayvanlar'], a:1,
+   exp:'Üreticiler güneş enerjisini kullanarak kendi besinini üretir; besin zincirinin ilk basamağıdır. Mantarlar ve bakteriler ise ayrıştırıcıdır.'},
+  {q:'Bir öğrenci olarak biyoçeşitliliği korumak için aşağıdakilerden hangisini yapabilirsin?',
+   opts:['Piknikten sonra çöpleri doğada bırakmak','Yabani çiçekleri koparıp toplamak','Doğal alanlarda çöp bırakmamak, yaban hayatına zarar vermemek ve suyu tasarruflu kullanmak','Kuş yuvalarına dokunmak'], a:2,
+   exp:'Küçük ama sürekli davranışlar büyük fark yaratır. Doğayı korumak hepimizin görevidir!'}
+];
+async function level5(){
+  S.mode='quiz'; setStep(4); S.quiz=0;
+  await modal(`<div class="big">🎓</div><h2>Görev 5: Bilgi Testi</h2>
+    <p>Son görev! BioBot sana <b>${QUIZ.length} soru</b> soracak. Her doğru cevap <b>+30 puan</b>. Öğrendiklerini göster!</p>`, [{text:'Teste başla ▶'}]);
+  let qi = 0, mood = 'idle';
+  const lines = {idle:'Dikkatlice oku, sonra cevapla!', ok:'Harika! Doğru cevap! 🎉', bad:'Olsun, şimdi öğrendin! 💪'};
+  function render(){
+    const q = QUIZ[qi];
+    stage.innerHTML = `<div class="lvhead"><h2>Görev 5: Bilgi Testi</h2></div>
+    <div class="quiz">
+      <div><canvas id="qbot" width="200" height="220"></canvas><div class="speech" id="speech">${lines[mood]}</div></div>
+      <div class="qbox">
+        <div class="qprog"><div style="width:${qi/QUIZ.length*100}%"></div></div>
+        <div class="qnum">Soru ${qi+1} / ${QUIZ.length} · Doğru: ${S.quiz}</div>
+        <h3>${q.q}</h3>
+        <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${String.fromCharCode(65+i)}) ${o}</button>`).join('')}</div>
+        <div class="exp" id="exp"></div><div class="row" id="nx"></div>
+      </div>
+    </div>`;
+    mood='idle';
+    const btns = stage.querySelectorAll('.opt');
+    btns.forEach(b => b.onclick = () => {
+      const i=+b.dataset.i, ok=i===q.a;
+      btns.forEach(x=>{ x.disabled=true; if (+x.dataset.i===q.a) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      if (ok){ S.quiz++; addScore(30); sfx.ok(); mood='ok'; } else { sfx.bad(); mood='bad'; }
+      $('#speech').textContent = lines[mood];
+      $('#exp').innerHTML = `<b>${ok?'✅ Doğru!':'❌ Yanlış.'}</b> ${q.exp}`;
+      $('#nx').innerHTML = `<button class="btn">${qi<QUIZ.length-1?'Sonraki soru ▶':'Testi bitir ✔'}</button>`;
+      const nb = $('#nx button'); nb.focus();
+      nb.onclick = async () => {
+        qi++;
+        if (qi < QUIZ.length){ mood='idle'; render(); }
+        else {
+          stopLoop();
+          await modal(`<div class="big">${S.quiz>=8?'🏅':S.quiz>=5?'👏':'📚'}</div><h2 style="text-align:center">Test bitti!</h2>
+            <p style="text-align:center;font-size:18px">${QUIZ.length} sorudan <b style="color:var(--acc)">${S.quiz}</b> tanesini doğru cevapladın.</p>`, [{text:'Devam ▶'}]);
+          levelDone(4);
+        }
+      };
+    });
+    const ctx = $('#qbot').getContext('2d');
+    runLoop((dt,t)=>{
+      ctx.clearRect(0,0,200,220);
+      drawRobot(ctx,100,130,150,t,{wave:mood==='ok',happy:mood==='ok',eye:mood==='bad'?'#ff6b6b':'#3ee6a8',shake:false});
+    });
+  }
+  render();
+}
+
+/* =========================================================
+   DOĞA SÖZÜ + SERTİFİKA
+   ========================================================= */
+const PLEDGES = [
+  '🗑️ Doğada çöp bırakmayacağım, gördüğüm çöpü toplayacağım.',
+  '🌸 Yabani çiçekleri koparmayacak, fotoğraflarını çekeceğim.',
+  '💧 Suyu ve enerjiyi tasarruflu kullanacağım.',
+  '🛍️ Plastik kullanımımı azaltacak, bez çanta ve matara kullanacağım.',
+  '🐦 Kuşlar ve böcekler için su kabı koyacak, yaşam alanı oluşturacağım.',
+  '🌳 Ağaç dikme ve doğa temizliği etkinliklerine katılacağım.',
+  '📣 Biyoçeşitliliğin önemini ailemle ve arkadaşlarımla paylaşacağım.'
+];
+function finalScreen(){
+  S.mode='pledge'; stopLoop(); setStep(5);
+  stage.innerHTML = `<div class="lvhead"><h2>🌿 Doğa Sözü</h2>
+    <p>Robotlar yardımcı olabilir, ama doğayı asıl koruyacak olan <b>biziz</b>. Biyoçeşitliliği korumak için bugünden itibaren yapacağın en az <b>1</b>, en fazla <b>3</b> davranışı seç. Seçtiklerin sertifikana yazılacak.</p></div>
+    <div class="pledges">${PLEDGES.map((p,i)=>`<label><input type="checkbox" value="${i}"> ${p}</label>`).join('')}</div>
+    <div class="hint" id="phint"></div>
+    <div class="row center"><button class="btn big" id="sign" disabled>✍️ Söz veriyorum, sertifikamı göster</button></div>`;
+  const boxes = stage.querySelectorAll('.pledges input');
+  boxes.forEach(b => b.onchange = () => {
+    const sel = [...boxes].filter(x=>x.checked);
+    if (sel.length>3){ b.checked=false; $('#phint').textContent='En fazla 3 söz seçebilirsin.'; return; }
+    $('#phint').textContent=''; $('#sign').disabled = sel.length===0;
+  });
+  $('#sign').onclick = () => {
+    S.pledges = [...boxes].filter(x=>x.checked).map(x=>PLEDGES[+x.value]);
+    addScore(50); S.out.add(5); certificate();
+  };
+}
+function certificate(){
+  S.mode='end'; setStep(5); sfx.win();
+  const stars = S.score>=2200 ? 3 : S.score>=1400 ? 2 : 1;
+  const mins = Math.max(1, Math.round((Date.now()-S.t0)/60000));
+  const d = new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
+  stage.innerHTML = `
+  <div class="cert" id="cert"><div class="cert-in">
+    <div class="cbadge">🤖🌿</div>
+    <h1>BİYOÇEŞİTLİLİK KORUYUCUSU SERTİFİKASI</h1>
+    <p>Bu sertifika</p>
+    <div class="cname">${esc(S.name)}</div>
+    <p>adlı öğrenciye, BioBot ile birlikte 5 görevi tamamlayarak<br>biyoçeşitliliği koruma yolculuğunu başarıyla bitirdiği için verilmiştir.</p>
+    <div class="cstars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</div>
+    <div class="cscore">Toplam puan: <b>${S.score}</b> · Bilgi testi: <b>${S.quiz}/${QUIZ.length}</b> · Süre: ${mins} dk</div>
+    <h3>🎯 Kazanımlar</h3>
+    <ul class="klist">${OUTCOMES.map((o,i)=>`<li class="${S.out.has(i)?'':'no'}">${S.out.has(i)?'✅':'⬜'} ${o}</li>`).join('')}</ul>
+    <h3>🌿 Doğa Sözüm</h3>
+    <div class="cpledge">${S.pledges.map(p=>esc(p)).join('<br>')}</div>
+    <div class="cdate"><span>📅 ${d}</span><span>İmza: ____________________</span></div>
+  </div></div>
+  <div class="row center noprint" style="margin-top:20px">
+    <button class="btn" id="pr">🖨️ Sertifikayı yazdır</button>
+    <button class="btn ghost" id="again">🔄 Yeniden oyna</button>
+  </div>`;
+  $('#pr').onclick = () => window.print();
+  $('#again').onclick = () => location.reload();
+  toast(`🎉 Tebrikler ${esc(S.name)}! Artık bir Biyoçeşitlilik Koruyucususun.`, 4000);
+}
+
+/* ---------- Başlat ---------- */
+startScreen();
+</script>
+</body>
+</html>
